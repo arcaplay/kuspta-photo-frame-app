@@ -1,0 +1,97 @@
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f9;
+    color: #333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    background: #fff;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 600px;
+    text-align: center;
+}
+
+h1, h2 {
+    color: #444;
+}
+
+.step {
+    margin-bottom: 30px;
+}
+
+input[type="file"] {
+    margin-top: 10px;
+}
+
+.frame-selector {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.frame-option {
+    width: 80px;
+    height: 96px; /* 450x480 ratio */
+    border: 3px solid #ddd;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.frame-option:hover {
+    border-color: #007bff;
+}
+
+.frame-option.selected {
+    border-color: #007bff;
+    box-shadow: 0 0 10px rgba(0,123,255,0.5);
+}
+
+#canvas {
+    border: 1px solid #ccc;
+    display: block;
+    margin: 20px auto 0;
+    max-width: 100%;
+}
+
+.button {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 25px;
+    background-color: #007bff;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 5px;
+    font-weight: bold;
+    transition: background-color 0.2s;
+}
+
+.button:hover {
+    background-color: #0056b3;
+}
+
+.button.disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.selected-frame-name {
+    margin-top: 15px;
+    font-size: 1.1em;
+    color: #555;
+}
+
+#selectedFrameName {
+    font-weight: bold;
+    color: #007bff;
+}

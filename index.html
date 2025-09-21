@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมใส่กรอบรูปอัจฉริยะ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif; /* แนะนำใช้ Font ที่ดูทันสมัย */
+        }
+        /* Custom styles for the canvas for better aesthetics */
+        #canvas {
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); /* shadow-md */
+            border: 1px solid rgba(229, 231, 235, 0.6); /* border-gray-200 with transparency */
+            background-color: #f7fafc; /* bg-gray-50 */
+        }
+        /* Hide the default file input visually but keep functionality */
+        .custom-file-input {
+            width: 0.1px;
+            height: 0.1px;
+            opacity: 0;
+            overflow: hidden;
+            position: absolute;
+            z-index: -1;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #3b82f6; /* blue-500 */
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Toast notification styles */
+        .toast-container {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column-reverse; /* New toasts appear above old ones */
+        }
+        .toast {
+            background-color: #2d3748; /* gray-800 */
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            margin-top: 0.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+            max-width: 300px;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white rounded-2xl shadow-xl p-8 md:p-10 w-full max-w-2xl text-center">
+        <h1 class="text-4xl font-extrabold text-gray-800 mb-6 flex items-center justify-center">
+            <i class="fas fa-magic text-blue-500 mr-3"></i> โปรแกรมใส่กรอบรูปอัจฉริยะ
+        </h1>
+        <p class="text-gray-600 mb-8 text-lg">
+            อัปโหลด, เลือกกรอบ, และดาวน์โหลดรูปภาพของคุณในไม่กี่วินาที!
+        </p>
+
+        <div class="mb-10 p-6 bg-blue-50 border border-blue-100 rounded-xl">
+            <h2 class="text-2xl font-bold text-blue-700 mb-4 flex items-center justify-center">
+                <span class="bg-blue-200 text-blue-800 rounded-full w-8 h-8 flex items-center justify-center mr-3 text-lg font-mono">1</span>
+                อัปโหลดรูปภาพของคุณ
+            </h2>
+            <div id="drop-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 cursor-pointer hover:border-blue-400 transition-all duration-200">
+                <input type="file" id="imageLoader" accept="image/*" class="custom-file-input">
+                <label for="imageLoader" class="flex flex-col items-center justify-center text-gray-500 hover:text-blue-500">
+                    <i class="fas fa-cloud-upload-alt text-5xl mb-3"></i>
+                    <p class="text-lg font-medium">ลากและวางรูปภาพที่นี่ หรือ <span class="text-blue-600 font-semibold">คลิกเพื่อเลือกไฟล์</span></p>
+                    <p class="text-sm mt-1">(ไฟล์ JPG, PNG, GIF)</p>
+                </label>
+                <div id="image-preview" class="mt-4 hidden">
+                    <p class="text-gray-700 font-medium">รูปภาพที่อัปโหลดแล้ว:</p>
+                    <img class="max-w-[150px] max-h-[150px] mx-auto rounded-lg shadow-md mt-2 object-contain" alt="Image Preview">
+                </div>
+            </div>
+            <p id="upload-status" class="mt-4 text-sm text-red-500 hidden"></p>
+        </div>
+
+        <div class="mb-10 p-6 bg-green-50 border border-green-100 rounded-xl">
+            <h2 class="text-2xl font-bold text-green-700 mb-4 flex items-center justify-center">
+                <span class="bg-green-200 text-green-800 rounded-full w-8 h-8 flex items-center justify-center mr-3 text-lg font-mono">2</span>
+                เลือกกรอบที่ต้องการ
+            </h2>
+            <div class="frame-selector grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 justify-items-center">
+                <img src="frames/1-1.png" data-frame="frames/1-1.png" data-name="ป.1 คี่" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame A">
+                <img src="frames/1-2.png" data-frame="frames/1-2.png" data-name="ป.1 คู่" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame B">
+                <img src="frames/2-1.png" data-frame="frames/2-1.png" data-name="ป.2 คี่" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame C">
+                <img src="frames/2-2.png" data-frame="frames/2-2.png" data-name="ป.2 คู่" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame D">
+                <img src="frames/3.png" data-frame="frames/3.png" data-name="ป.3" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame E">
+                <img src="frames/4.png" data-frame="frames/4.png" data-name="ป.4" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame F">
+                <img src="frames/5.png" data-frame="frames/5.png" data-name="ป.5" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame G">
+                <img src="frames/6.png" data-frame="frames/6.png" data-name="ป.6" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame H">
+                <img src="frames/stsp.png" data-frame="frames/stsp.png" data-name="สาธิตสัมพันธ์" class="frame-option w-24 h-28 object-contain border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all duration-200 transform hover:scale-105" alt="Frame I">
+            </div>
+            <p class="text-gray-700 font-medium mt-6">
+                กรอบที่เลือก: <span id="selectedFrameName" class="text-blue-600 font-semibold">ยังไม่ได้เลือก</span>
+            </p>
+        </div>
+
+        <div class="p-6 bg-purple-50 border border-purple-100 rounded-xl">
+            <h2 class="text-2xl font-bold text-purple-700 mb-4 flex items-center justify-center">
+                <span class="bg-purple-200 text-purple-800 rounded-full w-8 h-8 flex items-center justify-center mr-3 text-lg font-mono">3</span>
+                ผลลัพธ์และดาวน์โหลด
+            </h2>
+            <div class="relative w-[480px] h-[480px] mx-auto bg-gray-50 flex items-center justify-center rounded-xl overflow-hidden">
+                <canvas id="canvas" width="480" height="480" class="block"></canvas>
+                <div id="loading-overlay" class="absolute inset-0 bg-white bg-opacity-80 flex flex-col items-center justify-center hidden">
+                    <div class="loading-spinner"></div>
+                    <p class="mt-3 text-gray-700 font-medium">กำลังประมวลผล...</p>
+                </div>
+            </div>
+            <a id="downloadButton" class="mt-8 inline-flex items-center justify-center px-8 py-3 bg-blue-600 text-white text-lg font-semibold rounded-full shadow-lg hover:bg-blue-700 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                <i class="fas fa-download mr-3"></i> ดาวน์โหลดรูปภาพ
+            </a>
+            <p class="text-sm text-gray-500 mt-3">ขนาดรูปภาพจะถูกปรับเป็น 480x480 pixels อัตโนมัติ</p>
+        </div>
+
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="main.js"></script>
+</body>
+</html>
